@@ -3,15 +3,18 @@ name: CD — Release Build & Publish
 on:
   push:
     tags:
-      - "Release-*"   # 只有符合 Release-x.y.z 的 tag 才觸發
+      - "Release-*"
 
 jobs:
   build-installer:
-    name: Build Installer & Publish Release
+    name: Build Installer & Publish Public Release
     runs-on: windows-latest
 
     permissions:
-      contents: write   # 允許建立 GitHub Release 並上傳 assets
+      contents: read
+
+    env:
+      RELEASE_REPOSITORY: JJDing-Louis/YTDownloader-Release
 
     steps:
       # ── 1. 取出版本號（去掉 "Release-" 前綴）──────────────────────────────
@@ -27,6 +30,18 @@ jobs:
       # ── 2. Checkout ──────────────────────────────────────────────────────────
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify public release token
+        shell: pwsh
+        env:
+          RELEASE_REPO_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:RELEASE_REPO_TOKEN)) {
+            Write-Error "Missing repository secret RELEASE_REPO_TOKEN. Create a fine-grained token that can write releases to $env:RELEASE_REPOSITORY."
+            exit 1
+          }
 
       # ── 3. 設定 .NET 8 ───────────────────────────────────────────────────────
       - name: Setup .NET 8
@@ -45,7 +60,10 @@ jobs:
           --runtime win-x64
           --self-contained true
           -p:PublishSingleFile=false
-          -p:AppVersion=${{ steps.version.outputs.VERSION }}
+          -p:Version=${{ steps.version.outputs.VERSION }}
+          -p:AssemblyVersion=${{ steps.version.outputs.VERSION }}.0
+          -p:FileVersion=${{ steps.version.outputs.VERSION }}.0
+          -p:InformationalVersion=${{ steps.version.outputs.VERSION }}
           --output publish
 
       # ── 5. 安裝 Inno Setup 6 ─────────────────────────────────────────────────
@@ -70,23 +88,83 @@ jobs:
           if (-not $files) { Write-Error "No installer found!"; exit 1 }
           $files | ForEach-Object { Write-Host "Found: $($_.FullName)" }
 
-      # ── 8. 建立 GitHub Release 並上傳安裝程式 ───────────────────────────────
-      - name: Create GitHub Release
+      # ── 8. 產生 SHA256 檔案雜湊 ───────────────────────────────────────────
+      - name: Generate SHA256 checksums
+        shell: pwsh
+        run: |
+          ./scripts/New-FileHashes.ps1 `
+            -Path installer/Output `
+            -OutputFile installer/Output/SHA256SUMS.txt `
+            -Filter "*.exe"
+          Get-Content installer/Output/SHA256SUMS.txt
+
+      # ── 9. 從上一個 Release tag 產生 changelog ───────────────────────────
+      - name: Generate release notes
+        id: release_notes
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.VERSION }}"
+          $currentTag = "${{ github.ref_name }}"
+          $tags = git tag --list "Release-*" --sort=-v:refname
+          $previousTag = $tags | Where-Object { $_ -ne $currentTag } | Select-Object -First 1
+
+          if ($previousTag) {
+            $range = "$previousTag..$currentTag"
+            $compareText = "Changes since $previousTag"
+            $commits = git log --pretty=format:"- %s (%h)" $range
+          } else {
+            $compareText = "Initial release"
+            $commits = git log --pretty=format:"- %s (%h)" $currentTag
+          }
+
+          if (-not $commits) {
+            $commits = "- No commit changes detected."
+          }
+
+          $commitText = ($commits -join "`n")
+          $notes = @(
+            "## YTDownloader v$version",
+            "",
+            "### Installation",
+            "",
+            "1. Download ``YTDownloader_Setup_v$version.exe``.",
+            "2. Verify the installer with ``SHA256SUMS.txt`` if needed.",
+            "3. Run the installer and follow the setup wizard.",
+            "",
+            "### System Requirements",
+            "",
+            "- Windows 10 version 1809 or later",
+            "- x64 architecture",
+            "",
+            "### Changelog",
+            "",
+            $compareText,
+            "",
+            $commitText,
+            "",
+            "### File Hashes",
+            "",
+            "See ``SHA256SUMS.txt`` attached to this release.",
+            "",
+            "### License",
+            "",
+            "YTDownloader is distributed under the YTDownloader End User License Agreement. Users may install and use the official application for personal, learning, backup, and other non-commercial purposes. Commercial use, redistribution, product bundling, paid packaging, and commercial service use are not permitted."
+          )
+
+          $notes | Set-Content -Path RELEASE_NOTES.md -Encoding utf8
+          Get-Content RELEASE_NOTES.md
+
+      # ── 10. 建立 public release repo 的 GitHub Release 並上傳安裝程式與雜湊檔 ─
+      - name: Create public GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          repository: ${{ env.RELEASE_REPOSITORY }}
           tag_name: ${{ github.ref_name }}
           name: "YTDownloader ${{ steps.version.outputs.VERSION }}"
-          body: |
-            ## YTDownloader v${{ steps.version.outputs.VERSION }}
-
-            ### 安裝方式
-            1. 下載下方的 `YTDownloader_Setup_v${{ steps.version.outputs.VERSION }}.exe`
-            2. 執行安裝程式，依照指示完成安裝
-            3. 啟動 YTDownloader
-
-            ### 系統需求
-            - Windows 10 (1809) 以上
-            - x64 架構
-          files: installer/Output/YTDownloader_Setup_v${{ steps.version.outputs.VERSION }}.exe
+          body_path: RELEASE_NOTES.md
+          files: |
+            installer/Output/YTDownloader_Setup_v${{ steps.version.outputs.VERSION }}.exe
+            installer/Output/SHA256SUMS.txt
           draft: false
           prerelease: false
+          token: ${{ secrets.RELEASE_REPO_TOKEN }}

@@ -8,8 +8,8 @@
 #ifndef AppVersion
 #define AppVersion "0.0.0"
 #endif
-#define AppPublisher "YourName"
-#define AppURL "https://github.com/your-username/YTDownloader"
+#define AppPublisher "J.J.Ding"
+#define AppURL "https://github.com/JJDing-Louis/YTDownloader"
 #define AppExeName "YTDownloader.exe"
 
 ; 發布輸出資料夾（相對於此 .iss 檔案所在的 installer\ 目錄）
@@ -26,6 +26,7 @@ AppUpdatesURL={#AppURL}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 AllowNoIcons=yes
+LicenseFile=..\LICENSE.md
 ; 安裝檔輸出位置
 OutputDir=Output
 OutputBaseFilename=YTDownloader_Setup_v{#AppVersion}
@@ -55,6 +56,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; 複製 publish 資料夾內的所有檔案
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; 注意：yt-dlp.exe 與 ffmpeg.exe 已包含在 publish 輸出中（CopyToOutputDirectory: Always）
+Source: "..\LICENSE.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\PRIVACY.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
