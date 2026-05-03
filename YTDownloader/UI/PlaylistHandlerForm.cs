@@ -1,5 +1,3 @@
-using JJNET.Utility.Tools;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using YTDownloader.Model;
 using YTDownloader.Service;
@@ -9,11 +7,10 @@ namespace YTDownloader;
 
 public partial class PlaylistHandlerForm : Form
 {
-    private const string OptionListMediaType = "ListMediaType";
     private const string SelectColumnName = "colSelected";
     private readonly ConfigService _configService;
-    private readonly YtDlpDownloadService? _downloadService;
     private readonly ILogger _logger;
+    private readonly PlaylistHandlerService _playlistHandlerService;
     private readonly ConfigModel _settings;
     private readonly MainForm mainForm = null!;
     private readonly string mediaType = string.Empty;
@@ -21,19 +18,14 @@ public partial class PlaylistHandlerForm : Form
     private readonly string playlistUrl = string.Empty;
     private bool _isSelectAllChecked;
     private bool _updatingSelectAllState;
-    private IConfiguration config = null!;
-    private string downloadDir = string.Empty;
-    private string ffmpegPath = string.Empty;
-    private List<PlaylistVideoItem> playlistVideos = new();
-    private string ytDlpPath = string.Empty;
 
     public PlaylistHandlerForm(
         ConfigService configService,
-        ILogger<PlaylistHandlerForm> logger,
-        YtDlpDownloadService? downloadService = null)
+        PlaylistHandlerService playlistHandlerService,
+        ILogger<PlaylistHandlerForm> logger)
     {
         _configService = configService;
-        _downloadService = downloadService;
+        _playlistHandlerService = playlistHandlerService;
         _settings = _configService.Load();
         _logger = logger;
         InitializeForm();
@@ -41,19 +33,17 @@ public partial class PlaylistHandlerForm : Form
 
     public PlaylistHandlerForm(
         ConfigService configService,
+        PlaylistHandlerService playlistHandlerService,
         ILogger<PlaylistHandlerForm> logger,
-        YtDlpDownloadService? downloadService,
         string playlistUrl,
         MainForm mainForm,
         string mediaType,
-        string mediaTypeDisplay) : this(configService, logger, downloadService)
+        string mediaTypeDisplay) : this(configService, playlistHandlerService, logger)
     {
         this.playlistUrl = playlistUrl;
         this.mainForm = mainForm;
-        this.mediaType = OptionService.GetOptionName(OptionListMediaType, mediaType);
-        this.mediaTypeDisplay = string.IsNullOrWhiteSpace(mediaTypeDisplay)
-            ? OptionService.GetOptionDesc(OptionListMediaType, this.mediaType)
-            : mediaTypeDisplay;
+        this.mediaType = _playlistHandlerService.GetMediaTypeName(mediaType);
+        this.mediaTypeDisplay = _playlistHandlerService.GetMediaTypeDisplay(this.mediaType, mediaTypeDisplay);
     }
 
     private void InitializeForm()
@@ -68,7 +58,6 @@ public partial class PlaylistHandlerForm : Form
 
         GUITool.Apply(this, _settings);
         _logger.LogInformation("PlaylistHandlerForm form initialized.");
-        Init();
     }
 
     private static bool IsInDesignMode()
@@ -79,68 +68,30 @@ public partial class PlaylistHandlerForm : Form
     #region Public Methods
 
     /// <summary>
-    ///     非同步取得播放清單資訊，並填入 DataGridView。
+    ///     非同步取得播放清單資訊，並將 service 回傳的列資料綁定至 DataGridView。
     ///     避免在 UI Thread 上使用 .Result/.GetAwaiter().GetResult()，防止 async deadlock。
     /// </summary>
     /// <returns>(IsSuccess, Message)</returns>
     public async Task<(bool IsSuccess, string Message)> GetPlaylistInfoAsync()
     {
-        try
+        var playlist = await _playlistHandlerService.GetPlaylistInfoAsync(playlistUrl);
+        GUITool.BindPlaylistRows(dGV_PlayList, playlist.Videos);
+        UpdateSelectAllCheckBoxState();
+
+        if (playlist.UnavailableSummary != null)
         {
-            var ffmpegDir = File.Exists(ffmpegPath)
-                ? Path.GetDirectoryName(ffmpegPath)!
-                : ffmpegPath;
-            var YTDownloadService = _downloadService ?? new YtDlpDownloadService(ytDlpPath, ffmpegDir);
-            var playlist = await YTDownloadService.GetPlaylistVideosAsync(playlistUrl);
-            dGV_PlayList.Rows.Clear();
-            if (playlist.Videos != null && playlist.Videos.Count > 0)
-            {
-                //暫存目前取得的播放清單媒體資訊
-                playlistVideos = playlist.Videos.DeepClone();
-                foreach (var video in playlistVideos) video.IsSelected = false;
-
-                //UI顯示
-                foreach (var video in playlist.Videos)
-                    dGV_PlayList.Rows.Add(
-                        false, // CheckBox 欄
-                        video.Index, // #
-                        video.Id, //Id（隱藏欄位）
-                        video.DisplayTitle, // 標題（自動 fallback 到 ID）
-                        video.Uploader, // 頻道
-                        video.DurationString, // 時長（mm:ss / hh:mm:ss）
-                        video.WebpageUrl // 連結（隱藏欄位）
-                    );
-            }
-
-            UpdateSelectAllCheckBoxState();
-
-            // 若有不可播放的影片（私人 / 刪除 / 地區限制），跳出一次性提示
-            if (playlist.IsSuccess && playlist.SkippedCount > 0)
-            {
-                var privateCount = playlist.UnavailableEntries
-                    .Count(e => e.Contains("[Private video]", StringComparison.OrdinalIgnoreCase));
-                var subscriberOnlyCount = playlist.UnavailableEntries
-                    .Count(e => e.Contains("會員專屬", StringComparison.OrdinalIgnoreCase));
-
-                ShowPlaylistUnavailableSummary(privateCount, subscriberOnlyCount, playlist.TotalCount);
-            }
-
-            return (playlist.IsSuccess, playlist.Message ?? string.Empty);
+            ShowPlaylistUnavailableSummary(
+                playlist.UnavailableSummary.PrivateCount,
+                playlist.UnavailableSummary.SubscriberOnlyCount,
+                playlist.UnavailableSummary.DownloadableCount);
         }
-        catch (Exception ex)
-        {
-            return (false, $"獲取播放列表資訊時發生錯誤: {ex.Message}");
-        }
+
+        return (playlist.IsSuccess, playlist.Message);
     }
 
     #endregion
 
     #region Init
-
-    private void Init()
-    {
-        InitConfig();
-    }
 
     private void PlayList_ColumnHeaderMouseClick(object? sender, DataGridViewCellMouseEventArgs e)
     {
@@ -232,60 +183,6 @@ public partial class PlaylistHandlerForm : Form
         e.Handled = true;
     }
 
-    private void InitConfig()
-    {
-        _logger.LogInformation("Initializing configuration...");
-        config = ParameterTool.GetConfiguration();
-
-        if (config == null)
-        {
-            _logger.LogError("Configuration object is null.");
-            MessageBox.Show("載入設定失敗（config 為 null）。", "初始化錯誤", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return;
-        }
-
-        // 以安全方式讀取設定 (支援 appsettings.json 的 "yt-dlp"/"ffmpeg" 與原本預期的 "ytDlpPath"/"ffmpegPath")
-        var ytDlpRel = config["Path:yt-dlp"];
-        var ffmpegRel = config["Path:ffmpeg"];
-
-        if (string.IsNullOrWhiteSpace(ytDlpRel))
-        {
-            _logger.LogError("yt-dlp path is not configured (Path:yt-dlp or Path:ytDlpPath).");
-            MessageBox.Show("yt-dlp 路徑未在設定中指定。", "配置錯誤", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-        else
-        {
-            ytDlpPath = Path.Combine(Environment.CurrentDirectory, ytDlpRel.Trim());
-            if (!File.Exists(ytDlpPath))
-            {
-                _logger.LogError("yt-dlp executable not found at path: {Path}", ytDlpPath);
-                MessageBox.Show($"yt-dlp 可執行檔未找到，請確認路徑：{ytDlpPath}", "配置錯誤", MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
-            }
-        }
-
-        if (string.IsNullOrWhiteSpace(ffmpegRel))
-        {
-            _logger.LogError("ffmpeg path is not configured (Path:ffmpeg or Path:ffmpegPath).");
-            MessageBox.Show("ffmpeg 路徑未在設定中指定。", "配置錯誤", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-        else
-        {
-            ffmpegPath = Path.Combine(Environment.CurrentDirectory, ffmpegRel.Trim());
-            if (!File.Exists(ffmpegPath))
-            {
-                _logger.LogError("ffmpeg executable not found at path: {Path}", ffmpegPath);
-                MessageBox.Show($"ffmpeg 可執行檔未找到，請確認路徑：{ffmpegPath}", "配置錯誤", MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
-            }
-        }
-
-        var downloadDirRel = config["Path:DownLoadDir"];
-        downloadDir = string.IsNullOrWhiteSpace(downloadDirRel)
-            ? Path.Combine(Environment.CurrentDirectory, "Downloads")
-            : Path.Combine(Environment.CurrentDirectory, downloadDirRel.Trim());
-    }
-
     private void ShowPlaylistUnavailableSummary(
         int privateCount,
         int subscriberOnlyCount,
@@ -348,45 +245,30 @@ public partial class PlaylistHandlerForm : Form
 
     private void btn_Download_Click(object sender, EventArgs e)
     {
-        // ── 1. 收集已勾選項目的 ID ──────────────────────────────────────
-        var selectedItemsId = new List<string>();
-        foreach (DataGridViewRow row in dGV_PlayList.Rows)
-            if (row.Cells["colSelected"].Value is true)
-                selectedItemsId.Add(row.Cells["colId"].Value?.ToString() ?? string.Empty);
+        var selectedItems = GUITool.GetSelectedTaggedItems<PlaylistVideoItem>(
+            dGV_PlayList,
+            SelectColumnName);
 
-        if (selectedItemsId.Count == 0)
+        if (selectedItems.Count == 0)
         {
             MessageBox.Show("請至少選取一個項目。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
-        // ── 2. 從暫存的 playlistVideos 查回完整物件 ──────────────────────
-        var selectedVideoItems = selectedItemsId
-            .Select(id => playlistVideos.FirstOrDefault(v => v.Id == id))
-            .Where(v => v != null)
-            .Cast<PlaylistVideoItem>()
-            .ToList();
+        var requests = _playlistHandlerService.CreateDownloadRequests(
+            selectedItems,
+            mediaType,
+            mediaTypeDisplay);
 
-        if (selectedVideoItems.Count == 0)
+        if (requests.Count == 0)
         {
             MessageBox.Show("找不到對應的影片資訊，請重新載入播放清單。", "錯誤", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
-        // ── 3. 組成 DownloadRequest 清單，交給 MainForm 執行 ─────────────────
-        var requests = selectedVideoItems.Select(item => new DownloadRequest
-        {
-            Title = item.DisplayTitle,
-            WebpageUrl = item.WebpageUrl!,
-            MediaType = mediaType,
-            MediaTypeDisplay = mediaTypeDisplay,
-            DownloadDir = downloadDir
-        });
-
         mainForm.EnqueueDownloads(requests);
 
-        // ── 4. 關閉視窗，下載在 MainForm 背景進行 ────────────────────────────
-        _logger.LogInformation("已提交 {Count} 個下載任務，關閉 PlaylistHandlerForm。", selectedVideoItems.Count);
+        _logger.LogInformation("已提交 {Count} 個下載任務，關閉 PlaylistHandlerForm。", requests.Count);
         Close();
     }
 

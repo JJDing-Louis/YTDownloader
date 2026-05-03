@@ -109,6 +109,27 @@ internal static class GUITool
         }
     }
 
+    public static void BindPlaylistRows(
+        DataGridView grid,
+        IEnumerable<PlaylistVideoItem> videos)
+    {
+        grid.Rows.Clear();
+
+        foreach (var video in videos)
+        {
+            var rowIndex = grid.Rows.Add(
+                video.IsSelected,
+                video.Index,
+                video.Id,
+                video.DisplayTitle,
+                video.Uploader,
+                video.DurationString,
+                video.WebpageUrl);
+
+            grid.Rows[rowIndex].Tag = video;
+        }
+    }
+
     public static IReadOnlyList<T> GetSelectedTaggedItems<T>(
         DataGridView grid,
         string selectColumnName)
