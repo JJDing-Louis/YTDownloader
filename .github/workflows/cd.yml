@@ -17,14 +17,22 @@ jobs:
       RELEASE_REPOSITORY: JJDing-Louis/YTDownloader-Release
 
     steps:
-      # ── 1. 取出版本號（去掉 "Release-" 前綴）──────────────────────────────
+      # ── 1. 取出版本號（支援 Release-1.2.3 與 Release-v1.2.3）─────────────
       - name: Parse version from tag
         id: version
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}"           # e.g. Release-1.2.3
-          $ver = $tag -replace '^Release-', ''      # e.g. 1.2.3
+          $tag = "${{ github.ref_name }}"                # e.g. Release-1.2.3 or Release-v1.2.3
+          $ver = $tag -replace '^Release-v?', ''          # e.g. 1.2.3
+
+          if ($ver -notmatch '^\d+\.\d+\.\d+([-.+][0-9A-Za-z.-]+)?$') {
+            Write-Error "Invalid release tag '$tag'. Use Release-1.2.3 or Release-v1.2.3."
+            exit 1
+          }
+
           echo "VERSION=$ver" >> $env:GITHUB_OUTPUT
+          echo "RELEASE_TAG=$tag" >> $env:GITHUB_OUTPUT
+          echo "Parsed release tag: $tag"
           echo "Parsed version: $ver"
 
       # ── 2. Checkout ──────────────────────────────────────────────────────────
@@ -159,7 +167,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           repository: ${{ env.RELEASE_REPOSITORY }}
-          tag_name: ${{ github.ref_name }}
+          tag_name: ${{ steps.version.outputs.RELEASE_TAG }}
           name: "YTDownloader ${{ steps.version.outputs.VERSION }}"
           body_path: RELEASE_NOTES.md
           files: |

@@ -20,6 +20,14 @@ Release-1.0.1
 Release-1.1.0
 ```
 
+Tags with a `v` prefix after `Release-` are also accepted:
+
+```text
+Release-v1.0.0
+```
+
+The workflow normalizes both formats to the application version `1.0.0`.
+
 ## Create a Release
 
 ```powershell
