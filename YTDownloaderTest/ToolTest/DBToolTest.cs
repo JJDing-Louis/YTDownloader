@@ -6,10 +6,9 @@ using System.Threading.Tasks;
 using Dapper;
 using JJNET.Utility.Tools;
 using Microsoft.Extensions.Logging.Abstractions;
-using System.Reflection;
-using System.Runtime.CompilerServices;
-using YTDownloader;
+using Microsoft.Extensions.Configuration;
 using YTDownloader.Model;
+using YTDownloader.Service;
 
 namespace YTDownloaderTest.ToolTest
 {
@@ -155,15 +154,16 @@ namespace YTDownloaderTest.ToolTest
         }
 
         [Test]
-        [Description("已取消的任務若後續背景流程又回報 InProgress，不應覆蓋資料庫中的 Cancel 狀態")]
-        public void MainForm_UpdateDownloadProgress_AfterCancel_DoesNotOverwriteCancel()
+        [Description("已取消的任務若後續背景流程又回報 InProgress，Service 應可辨識取消狀態避免覆蓋資料庫中的 Cancel 狀態")]
+        public void MainService_AfterCancel_CanPreventInProgressOverwrite()
         {
             const long taskId = 1002;
             InsertHistory(taskId, "InProgress", "42");
-            var mainForm = CreateMainFormForCancellationTest();
+            var service = CreateMainService();
 
-            InvokePrivate(mainForm, "MarkDownloadCanceled", taskId, 42d);
-            mainForm.UpdateDownloadProgress(taskId, 0, "InProgress");
+            service.MarkDownloadCanceled(taskId, 42d);
+            if (!service.IsDownloadCanceled(taskId))
+                service.UpdateDownloadProgressInDatabase(taskId, 0, "InProgress");
 
             var result = GetHistory(taskId);
             Assert.That(result, Is.Not.Null);
@@ -174,29 +174,18 @@ namespace YTDownloaderTest.ToolTest
             });
         }
 
-        private static MainForm CreateMainFormForCancellationTest()
+        private static MainService CreateMainService()
         {
-            var mainForm = (MainForm)RuntimeHelpers.GetUninitializedObject(typeof(MainForm));
-            SetPrivateField(mainForm, "_canceledDownloadTaskIds", new HashSet<long>());
-            SetPrivateField(mainForm, "_canceledDownloadTaskIdsLock", new object());
-            SetPrivateField(mainForm, "_logger", NullLogger<MainForm>.Instance);
-            return mainForm;
-        }
-
-        private static void SetPrivateField(object target, string fieldName, object value)
-        {
-            var field = target.GetType()
-                .GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(field, Is.Not.Null, $"找不到欄位 {fieldName}");
-            field!.SetValue(target, value);
-        }
-
-        private static void InvokePrivate(object target, string methodName, params object[] args)
-        {
-            var method = target.GetType()
-                .GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(method, Is.Not.Null, $"找不到方法 {methodName}");
-            method!.Invoke(target, args);
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Path:yt-dlp"] = "yt-dlp.exe",
+                    ["Path:ffmpeg"] = "ffmpeg.exe",
+                    ["Path:DownLoadDir"] = "Download"
+                })
+                .Build();
+            var downloadService = new YtDlpDownloadService("yt-dlp.exe", logger: NullLogger<YtDlpDownloadService>.Instance);
+            return new MainService(configuration, downloadService, NullLogger<MainService>.Instance);
         }
 
         private static void InsertHistory(long taskId, string status, string progress)

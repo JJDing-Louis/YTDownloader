@@ -195,7 +195,7 @@ public class MainService : IService
                 return;
             }
 
-            var statusSummary = BuildFailureStatusSummary(result.Message);
+            var statusSummary = CreateFailureStatusSummary(result.Message);
             callbacks.UpdateProgress(taskId, 0, $"Fail：{statusSummary}");
             callbacks.SetActionButton(taskId, "重試");
             callbacks.SetStatusTooltip(taskId, result.Message ?? "未知錯誤");
@@ -655,7 +655,7 @@ public class MainService : IService
         return Math.Clamp((int)Math.Round(percent, MidpointRounding.AwayFromZero), 0, 100);
     }
 
-    private static string BuildFailureStatusSummary(string? message)
+    public string CreateFailureStatusSummary(string? message)
     {
         if (string.IsNullOrWhiteSpace(message))
             return "未知錯誤";

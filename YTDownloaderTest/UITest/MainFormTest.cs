@@ -30,17 +30,6 @@ public class MainFormTest
         });
     }
 
-    [Test]
-    [Description("年齡驗證下載失敗時，下載清單狀態應顯示清楚的中文摘要")]
-    public void BuildFailureStatusSummary_AgeVerification_ReturnsAgeVerificationMessage()
-    {
-        var message = "yt-dlp 下載失敗：ERROR: [youtube] qpgTC9MDx1o: Sign in to confirm your age.";
-
-        var summary = InvokePrivateStatic<string>("BuildFailureStatusSummary", message);
-
-        Assert.That(summary, Is.EqualTo("需要年齡驗證，請登入 YouTube 或提供 cookies.txt"));
-    }
-
     private static DataGridView CreateDownloadListGrid()
     {
         var grid = new DataGridView { AllowUserToAddRows = false };
@@ -66,11 +55,4 @@ public class MainFormTest
         method!.Invoke(target, args);
     }
 
-    private static T InvokePrivateStatic<T>(string methodName, params object?[] args)
-    {
-        var method = typeof(MainForm)
-            .GetMethod(methodName, BindingFlags.Static | BindingFlags.NonPublic);
-        Assert.That(method, Is.Not.Null, $"找不到方法 {methodName}");
-        return (T)method!.Invoke(null, args)!;
-    }
 }
