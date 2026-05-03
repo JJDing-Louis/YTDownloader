@@ -186,15 +186,52 @@ jobs:
 
       # ── 10. 建立 public release repo 的 GitHub Release 並上傳安裝程式與雜湊檔 ─
       - name: Create public GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: ${{ env.RELEASE_REPOSITORY }}
-          tag_name: ${{ steps.version.outputs.RELEASE_TAG }}
-          name: "YTDownloader ${{ steps.version.outputs.VERSION }}"
-          body_path: RELEASE_NOTES.md
-          files: |
-            installer/Output/YTDownloader_Setup_v${{ steps.version.outputs.VERSION }}.exe
-            installer/Output/SHA256SUMS.txt
-          draft: false
-          prerelease: false
-          token: ${{ secrets.RELEASE_REPO_TOKEN }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN }}
+        run: |
+          $tag = "${{ steps.version.outputs.RELEASE_TAG }}"
+          $version = "${{ steps.version.outputs.VERSION }}"
+          $installer = "installer/Output/YTDownloader_Setup_v$version.exe"
+          $checksums = "installer/Output/SHA256SUMS.txt"
+
+          if (-not (Test-Path -LiteralPath $installer)) {
+            Write-Error "Installer not found: $installer"
+            exit 1
+          }
+
+          if (-not (Test-Path -LiteralPath $checksums)) {
+            Write-Error "Checksum file not found: $checksums"
+            exit 1
+          }
+
+          gh release view $tag --repo $env:RELEASE_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag already exists in $env:RELEASE_REPOSITORY. Updating notes and assets."
+            gh release edit $tag `
+              --repo $env:RELEASE_REPOSITORY `
+              --title "YTDownloader $version" `
+              --notes-file RELEASE_NOTES.md `
+              --latest
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            gh release upload $tag `
+              --repo $env:RELEASE_REPOSITORY `
+              --clobber `
+              $installer `
+              $checksums
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            Write-Host "Creating release $tag in $env:RELEASE_REPOSITORY."
+            gh release create $tag `
+              $installer `
+              $checksums `
+              --repo $env:RELEASE_REPOSITORY `
+              --title "YTDownloader $version" `
+              --notes-file RELEASE_NOTES.md `
+              --latest
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+          gh release view $tag --repo $env:RELEASE_REPOSITORY --json url,tagName,name,isDraft,isPrerelease
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

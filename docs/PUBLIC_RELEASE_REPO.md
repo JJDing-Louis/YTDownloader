@@ -83,7 +83,8 @@ git push origin Release-1.0.0
 ```
 
 3. The private repository workflow builds the installer.
-4. The workflow publishes release assets to the public release repository.
+4. The workflow publishes release assets to the public release repository with GitHub CLI.
+5. The workflow verifies the release exists in the public release repository before finishing.
 
 ## Public Release Repo README Template
 
