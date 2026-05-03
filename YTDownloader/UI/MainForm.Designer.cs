@@ -31,6 +31,7 @@
             menuStrip1 = new System.Windows.Forms.MenuStrip();
             MSItem_Config = new System.Windows.Forms.ToolStripMenuItem();
             MSItem_DownloadHistory = new System.Windows.Forms.ToolStripMenuItem();
+            MSItem_About = new System.Windows.Forms.ToolStripMenuItem();
             tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             tableLayoutPanel2 = new System.Windows.Forms.TableLayoutPanel();
             btn_Download = new System.Windows.Forms.Button();
@@ -64,7 +65,7 @@
             // 
             // menuStrip1
             // 
-            menuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { MSItem_Config, MSItem_DownloadHistory });
+            menuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { MSItem_Config, MSItem_DownloadHistory, MSItem_About });
             menuStrip1.Location = new System.Drawing.Point(0, 0);
             menuStrip1.Name = "menuStrip1";
             menuStrip1.Size = new System.Drawing.Size(958, 24);
@@ -84,6 +85,13 @@
             MSItem_DownloadHistory.Size = new System.Drawing.Size(67, 20);
             MSItem_DownloadHistory.Text = "下載紀錄";
             MSItem_DownloadHistory.Click += MSItem_DownloadHistory_Click;
+            // 
+            // MSItem_About
+            // 
+            MSItem_About.Name = "MSItem_About";
+            MSItem_About.Size = new System.Drawing.Size(43, 20);
+            MSItem_About.Text = "說明";
+            MSItem_About.Click += MSItem_About_Click;
             // 
             // tableLayoutPanel1
             // 
@@ -346,6 +354,7 @@
         private MenuStrip menuStrip1;
         private System.Windows.Forms.ToolStripMenuItem MSItem_Config;
         private System.Windows.Forms.ToolStripMenuItem MSItem_DownloadHistory;
+        private System.Windows.Forms.ToolStripMenuItem MSItem_About;
         private TableLayoutPanel tableLayoutPanel1;
         private TableLayoutPanel tableLayoutPanel2;
         private Button btn_Download;

@@ -115,6 +115,78 @@ public partial class MainForm : Form
         _configForm.Show(this);
     }
 
+    private void MSItem_About_Click(object? sender, EventArgs e)
+    {
+        using var dialog = new Form
+        {
+            Text = "說明與版權聲明",
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            ShowInTaskbar = false,
+            Size = new Size(720, 520),
+            MinimumSize = new Size(560, 420),
+            Padding = new Padding(16)
+        };
+
+        var messagePanel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BorderStyle = BorderStyle.FixedSingle,
+            AutoScroll = true
+        };
+
+        var messageLabel = new Label
+        {
+            AutoSize = false,
+            Dock = DockStyle.Top,
+            Padding = new Padding(8),
+            Text =
+            "應用程式功能與用途\n\n" +
+            "YTDownloader 用於協助使用者下載 YouTube 影片或音訊媒體，並可管理下載清單與下載紀錄。\n\n" +
+            "使用範圍\n" +
+            "本工具主要提供個人、學習、備份與非商業用途。請勿將本工具用於未經授權的商業散布、轉售、公開播放或其他侵害權利人權益的行為。\n\n" +
+            "YouTube 媒體版權聲明\n" +
+            "從 YouTube 下載的影片、音訊、字幕、縮圖或其他媒體內容，可能受著作權、平台服務條款、授權條件或第三方權利保護。本應用程式不授予任何媒體內容的版權、重製權、散布權、公開傳輸權或商業使用授權。\n\n" +
+            "免責聲明\n" +
+            "使用者應自行確認下載與使用內容是否符合法律、YouTube 服務條款及原權利人的授權。本應用程式僅提供下載輔助功能，開發者不對使用者下載、保存、分享或使用媒體內容所產生的法律責任、版權爭議或任何損害負責。"
+        };
+
+        var okButton = new Button
+        {
+            Text = "確定",
+            AutoSize = true,
+            DialogResult = DialogResult.OK,
+            Anchor = AnchorStyles.Right
+        };
+
+        var layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2
+        };
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        messagePanel.Controls.Add(messageLabel);
+        layout.Controls.Add(messagePanel, 0, 0);
+        layout.Controls.Add(okButton, 0, 1);
+        okButton.Margin = new Padding(0, 12, 0, 0);
+
+        dialog.Controls.Add(layout);
+        dialog.AcceptButton = okButton;
+        dialog.CancelButton = okButton;
+        GUITool.ApplyStartupFont(dialog, _settings);
+        GUITool.Apply(dialog, _settings);
+        messageLabel.Height = TextRenderer.MeasureText(
+            messageLabel.Text,
+            messageLabel.Font,
+            new Size(messagePanel.ClientSize.Width - messageLabel.Padding.Horizontal, int.MaxValue),
+            TextFormatFlags.WordBreak).Height + messageLabel.Padding.Vertical;
+        dialog.ShowDialog(this);
+    }
+
     private void btn_ClearCompleteTask_Click(object sender, EventArgs e)
     {
         var completedRows = dGV_DownloadList.Rows
