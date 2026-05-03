@@ -5,7 +5,9 @@
 ;   3. 安裝檔輸出至 installer\Output\
 
 #define AppName "YTDownloader"
-#define AppVersion "1.0.0"
+#ifndef AppVersion
+#define AppVersion "0.0.0"
+#endif
 #define AppPublisher "YourName"
 #define AppURL "https://github.com/your-username/YTDownloader"
 #define AppExeName "YTDownloader.exe"
@@ -31,6 +33,10 @@ SetupIconFile=
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
+VersionInfoVersion={#AppVersion}.0
+VersionInfoProductVersion={#AppVersion}
+VersionInfoProductName={#AppName}
+VersionInfoCompany={#AppPublisher}
 ; 要求管理員權限（安裝到 Program Files 需要）
 PrivilegesRequired=admin
 ; 最低 Windows 版本：Windows 10
