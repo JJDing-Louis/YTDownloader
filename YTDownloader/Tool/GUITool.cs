@@ -144,6 +144,88 @@ internal static class GUITool
             .ToList();
     }
 
+    public static void AddDownloadListRow(
+        DataGridView grid,
+        long taskId,
+        string title,
+        string mediaType,
+        string waitingStatusDisplay)
+    {
+        grid.Rows.Add(
+            grid.Rows.Count + 1,
+            title,
+            mediaType,
+            0.0,
+            waitingStatusDisplay,
+            "暫停",
+            "取消",
+            taskId);
+    }
+
+    public static DataGridViewRow? FindRowByTaskId(DataGridView grid, long taskId)
+    {
+        foreach (DataGridViewRow row in grid.Rows)
+        {
+            if (TryGetTaskId(row.Cells["colTaskId"].Value, out var rowTaskId) && rowTaskId == taskId)
+                return row;
+        }
+
+        return null;
+    }
+
+    public static void RenumberRows(DataGridView grid)
+    {
+        for (var i = 0; i < grid.Rows.Count; i++)
+            grid.Rows[i].Cells["colIndex"].Value = i + 1;
+    }
+
+    public static void RemoveRows(DataGridView grid, IEnumerable<DataGridViewRow> rows)
+    {
+        foreach (var row in rows)
+            if (!row.IsNewRow && grid.Rows.Contains(row))
+                grid.Rows.Remove(row);
+    }
+
+    public static double GetRowProgress(DataGridViewRow row)
+    {
+        return row.Cells["colProgress"].Value switch
+        {
+            double directDouble => directDouble,
+            float directFloat => directFloat,
+            decimal directDecimal => (double)directDecimal,
+            int directInt => directInt,
+            string s when double.TryParse(s, out var parsed) => parsed,
+            _ => 0
+        };
+    }
+
+    public static bool TryGetTaskId(object? cellValue, out long taskId)
+    {
+        switch (cellValue)
+        {
+            case long longId:
+                taskId = longId;
+                return true;
+            case int intId:
+                taskId = intId;
+                return true;
+            case string s when long.TryParse(s, out var parsedId):
+                taskId = parsedId;
+                return true;
+            default:
+                taskId = 0;
+                return false;
+        }
+    }
+
+    public static bool IsCompletedDownloadRow(DataGridViewRow row)
+    {
+        var status = row.Cells["colStatus"].Value?.ToString();
+        return string.Equals(status, "已完成", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(status, "完成", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(status, "Complete", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static void ApplyConfiguredFont(Form form, string fontName, int fontSize)
     {
         using var configuredFont = CreateConfiguredFont(form.Font, fontName, fontSize);
