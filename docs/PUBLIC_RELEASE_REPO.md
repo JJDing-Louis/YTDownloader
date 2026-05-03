@@ -33,7 +33,7 @@ release-repo-template/
 
 ## Required Secret
 
-The private source repository needs a GitHub Actions secret:
+The private source repository needs a GitHub Actions secret for public release publishing:
 
 ```text
 RELEASE_REPO_TOKEN
@@ -49,6 +49,28 @@ Use a fine-grained personal access token with access only to the public release 
 
 - Contents: Read and write
 - Metadata: Read
+
+## Required NuGet Package Secret
+
+The private source repository also needs a GitHub Actions secret for restoring private GitHub Packages:
+
+```text
+GH_PACKAGES_TOKEN
+```
+
+Use a personal access token classic with:
+
+```text
+read:packages
+```
+
+The workflow uses this token to add:
+
+```text
+https://nuget.pkg.github.com/JJDing-Louis/index.json
+```
+
+as a NuGet source before running `dotnet restore`.
 
 ## Publish Flow
 

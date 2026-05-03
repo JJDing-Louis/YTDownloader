@@ -19,6 +19,28 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Verify GitHub Packages token
+        shell: pwsh
+        env:
+          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GH_PACKAGES_TOKEN)) {
+            Write-Error "Missing repository secret GH_PACKAGES_TOKEN. Create a classic PAT with read:packages permission for GitHub Packages restore."
+            exit 1
+          }
+
+      - name: Configure GitHub Packages NuGet source
+        shell: pwsh
+        env:
+          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+        run: |
+          dotnet nuget add source `
+            --username JJDing-Louis `
+            --password $env:GH_PACKAGES_TOKEN `
+            --store-password-in-clear-text `
+            --name JJDing-Louis `
+            "https://nuget.pkg.github.com/JJDing-Louis/index.json"
+
       - name: Restore NuGet packages
         run: dotnet restore YTDownloader.sln
 

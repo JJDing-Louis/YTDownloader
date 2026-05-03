@@ -47,7 +47,10 @@ The CD workflow will:
 6. create a GitHub Release in `JJDing-Louis/YTDownloader-Release`;
 7. upload the installer and hash file to the public release repository.
 
-The workflow requires the private source repository secret `RELEASE_REPO_TOKEN`.
+The workflow requires these private source repository secrets:
+
+- `RELEASE_REPO_TOKEN`: fine-grained PAT that can write releases to `JJDing-Louis/YTDownloader-Release`.
+- `GH_PACKAGES_TOKEN`: classic PAT with `read:packages` permission so GitHub Actions can restore `JJNET.DataAccess` and `JJNET.Utility` from GitHub Packages.
 
 ## Local Installer Build
 
