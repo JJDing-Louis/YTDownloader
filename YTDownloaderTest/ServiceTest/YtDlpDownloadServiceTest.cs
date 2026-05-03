@@ -543,6 +543,25 @@ namespace YTDownloaderTest.ServiceTest
             });
         }
 
+        [Test]
+        [Description("yt-dlp 回報播放清單不存在時，應顯示明確的不存在/非公開清單訊息")]
+        public void BuildPlaylistLoadFailureMessage_PlaylistDoesNotExist_ReturnsExplicitMessage()
+        {
+            const string stderr = """
+                                  WARNING: [youtube:tab] YouTube said: The playlist does not exist.
+                                  ERROR: [youtube:tab] PLpRBjpbfcCBezzJOR7nlZS6mKSTD8W3vba: YouTube said: The playlist does not exist.
+                                  """;
+
+            var message = YtDlpDownloadService.BuildPlaylistLoadFailureMessage(stderr);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(message, Does.Contain("播放清單不存在"));
+                Assert.That(message, Does.Contain("不是公開播放清單"));
+                Assert.That(message, Does.Contain("yt-dlp 訊息"));
+            });
+        }
+
         // =====================================================================
         // ffmpeg 路徑處理 — exe 路徑 → 資料夾路徑
         // =====================================================================

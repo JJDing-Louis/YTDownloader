@@ -73,6 +73,7 @@ internal class AppStartup
         builder.RegisterAssemblyTypes(assembly)
             .Where(type =>
                 type.Namespace == "YTDownloader.Service" &&
+                type.Name.EndsWith("Service", StringComparison.Ordinal) &&
                 !typeof(IService).IsAssignableFrom(type) &&
                 type != typeof(YtDlpDownloadService))
             .AsSelf()

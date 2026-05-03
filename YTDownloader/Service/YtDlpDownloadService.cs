@@ -550,9 +550,7 @@ public class YtDlpDownloadService
                     && TryCreateUnavailableEntryFromYtDlpError(stderr, out var unavailableEntry))
                     unavailableEntries.Add(unavailableEntry);
 
-                var failedResult = PlaylistFetchResult.Fail(
-                    "播放清單為空，或所有影片均無法存取（私人 / 已刪除）。\n\n" +
-                    $"yt-dlp 訊息：{(stderr.Length > 400 ? stderr[..400] + "…" : stderr)}");
+                var failedResult = PlaylistFetchResult.Fail(BuildPlaylistLoadFailureMessage(stderr));
                 failedResult.DeclaredCount = declaredCount;
                 failedResult.UnavailableEntries = unavailableEntries;
                 return failedResult;
@@ -647,6 +645,26 @@ public class YtDlpDownloadService
 
         unavailableEntry = string.Empty;
         return false;
+    }
+
+    internal static string BuildPlaylistLoadFailureMessage(string ytDlpError)
+    {
+        var normalizedError = string.IsNullOrWhiteSpace(ytDlpError)
+            ? string.Empty
+            : ytDlpError.Trim();
+        var truncatedError = normalizedError.Length > 400
+            ? normalizedError[..400] + "…"
+            : normalizedError;
+
+        if (normalizedError.Contains("playlist does not exist", StringComparison.OrdinalIgnoreCase)
+            || normalizedError.Contains("This playlist does not exist", StringComparison.OrdinalIgnoreCase))
+        {
+            return "播放清單不存在，或目前不是公開播放清單。請確認網址中的 list ID 是否正確，或該播放清單是否已被刪除 / 設為私人。\n\n" +
+                   $"yt-dlp 訊息：{truncatedError}";
+        }
+
+        return "播放清單為空，或所有影片均無法存取（私人 / 已刪除）。\n\n" +
+               $"yt-dlp 訊息：{truncatedError}";
     }
 
     private async Task<DownloadResult> ExecuteDownloadAsync(
