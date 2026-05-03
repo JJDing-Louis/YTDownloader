@@ -666,3 +666,7 @@ fabric.properties
 
 # Inno Setup 輸出安裝檔
 /installer/Output/
+
+# Local AI assistant instructions
+/AGENTS.md
+/CLAUDE.md
