@@ -44,7 +44,8 @@ internal class AppStartup
         var services = new ServiceCollection();
         services.AddLogging(b => b.AddSerilog(dispose: true));
 
-        var assembly = Assembly.GetExecutingAssembly();
+        var appAssembly = Assembly.GetExecutingAssembly();
+        var coreAssembly = typeof(IService).Assembly;
         var builder = new ContainerBuilder();
 
         // 將 Microsoft.Extensions.DependencyInjection 註冊的 logging 等服務轉入 Autofac。
@@ -54,8 +55,8 @@ internal class AppStartup
         builder.RegisterType<DatabaseInitializer>().AsSelf().InstancePerDependency();
 
         // 依資料夾/型別約定集中註冊 Service 與 UI，避免在這裡逐一手寫每個 class。
-        RegisterServices(builder, assembly, config);
-        RegisterForms(builder, assembly);
+        RegisterServices(builder, coreAssembly, config);
+        RegisterForms(builder, appAssembly);
 
         return builder.Build();
     }
