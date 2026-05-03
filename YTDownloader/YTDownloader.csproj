@@ -42,6 +42,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\YTDownloader.Core\YTDownloader.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
         <None Update="appsettings.json">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>

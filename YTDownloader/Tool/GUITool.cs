@@ -38,7 +38,7 @@ internal static class GUITool
     {
         var backColor = appearance.IsDarkMode
             ? Color.FromArgb(32, 32, 32)
-            : appearance.BackColorValue;
+            : ParseBackColor(appearance.BackColor);
         var foreColor = appearance.IsDarkMode ? Color.WhiteSmoke : SystemColors.ControlText;
 
         form.BackColor = backColor;
@@ -56,7 +56,23 @@ internal static class GUITool
         return Path.GetFullPath(
             Path.IsPathRooted(path)
                 ? path
-                : Path.Combine(AppContext.BaseDirectory, path));
+            : Path.Combine(AppContext.BaseDirectory, path));
+    }
+
+    private static Color ParseBackColor(string backColor)
+    {
+        if (string.IsNullOrWhiteSpace(backColor))
+            return SystemColors.Control;
+
+        try
+        {
+            var color = ColorTranslator.FromHtml(backColor.Trim());
+            return color.IsEmpty ? SystemColors.Control : color;
+        }
+        catch (Exception)
+        {
+            return SystemColors.Control;
+        }
     }
 
     public static string GetComboBoxSelectedName(ComboBox comboBox)
