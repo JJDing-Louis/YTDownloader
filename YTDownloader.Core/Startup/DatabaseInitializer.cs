@@ -7,7 +7,7 @@ using YTDownloader.Startup;
 
 namespace YTDownloader.Data;
 
-internal class DatabaseInitializer : IAppInitializer
+public class DatabaseInitializer : IAppInitializer
 {
     private readonly IConfiguration _config;
     private readonly ILogger<DatabaseInitializer> _logger;

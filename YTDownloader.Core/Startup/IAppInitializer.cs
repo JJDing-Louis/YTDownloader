@@ -1,6 +1,6 @@
 namespace YTDownloader.Startup;
 
-internal interface IAppInitializer
+public interface IAppInitializer
 {
     void Initialize();
 }

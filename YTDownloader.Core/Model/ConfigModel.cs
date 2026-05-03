@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace YTDownloader.Model;
 
 public sealed class ConfigModel
@@ -44,27 +42,6 @@ public sealed class AppearanceConfigModel
     ///     背景顏色
     /// </summary>
     public string BackColor { get; set; } = "#F0F0F0";
-
-    [JsonIgnore]
-    [Newtonsoft.Json.JsonIgnore]
-    public Color BackColorValue
-    {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(BackColor))
-                return SystemColors.Control;
-
-            try
-            {
-                var color = ColorTranslator.FromHtml(BackColor.Trim());
-                return color.IsEmpty ? SystemColors.Control : color;
-            }
-            catch (Exception)
-            {
-                return SystemColors.Control;
-            }
-        }
-    }
 
     /// <summary>
     ///     背景圖片

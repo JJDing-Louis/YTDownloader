@@ -5,6 +5,8 @@ VisualStudioVersion = 18.5.11709.299
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "YTDownloader", "YTDownloader\YTDownloader.csproj", "{6AEE713E-D8EA-4D97-9C04-E23EA046AD48}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "YTDownloader.Core", "YTDownloader.Core\YTDownloader.Core.csproj", "{C97E7741-9C99-44BC-B273-72C661701165}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "YTDownloaderTest", "YTDownloaderTest\YTDownloaderTest.csproj", "{E9943DD7-E810-4261-BAA2-3E158191D4C1}"
 EndProject
 Global
@@ -17,6 +19,10 @@ Global
 		{6AEE713E-D8EA-4D97-9C04-E23EA046AD48}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6AEE713E-D8EA-4D97-9C04-E23EA046AD48}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6AEE713E-D8EA-4D97-9C04-E23EA046AD48}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C97E7741-9C99-44BC-B273-72C661701165}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C97E7741-9C99-44BC-B273-72C661701165}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C97E7741-9C99-44BC-B273-72C661701165}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C97E7741-9C99-44BC-B273-72C661701165}.Release|Any CPU.Build.0 = Release|Any CPU
 		{E9943DD7-E810-4261-BAA2-3E158191D4C1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{E9943DD7-E810-4261-BAA2-3E158191D4C1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E9943DD7-E810-4261-BAA2-3E158191D4C1}.Release|Any CPU.ActiveCfg = Release|Any CPU

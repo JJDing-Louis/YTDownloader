@@ -24,6 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\YTDownloader.Core\YTDownloader.Core.csproj" />
     <ProjectReference Include="..\YTDownloader\YTDownloader.csproj" />
   </ItemGroup>
 

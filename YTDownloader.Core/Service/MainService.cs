@@ -44,7 +44,7 @@ public class MainService : IService
     {
         if (!string.IsNullOrWhiteSpace(save.DownloadPath))
         {
-            var configuredFolder = GUITool.ResolveAppPath(save.DownloadPath.Trim());
+            var configuredFolder = ResolveAppPath(save.DownloadPath.Trim());
             Directory.CreateDirectory(configuredFolder);
             return configuredFolder;
         }
@@ -303,19 +303,6 @@ public class MainService : IService
         return OptionService.GetOptionDesc(OptionListDownloadStatus, "Waiting");
     }
 
-    public Color GetStatusBackColor(string status, Color defaultBackColor)
-    {
-        var statusName = GetDownloadStatusName(status);
-        return statusName switch
-        {
-            "Complete" => Color.FromArgb(200, 240, 200),
-            "Fail" => Color.FromArgb(255, 200, 200),
-            "InProgress" => Color.FromArgb(230, 240, 255),
-            "Pause" => Color.FromArgb(255, 248, 220),
-            _ => defaultBackColor
-        };
-    }
-
     public void CleanTempFilesBeforeRestart(DownloadTaskController controller)
     {
         var req = controller.OriginalRequest;
@@ -561,6 +548,17 @@ public class MainService : IService
         return Path.IsPathRooted(relativePath)
             ? relativePath.Trim()
             : Path.Combine(Environment.CurrentDirectory, relativePath.Trim());
+    }
+
+    private static string ResolveAppPath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return string.Empty;
+
+        return Path.GetFullPath(
+            Path.IsPathRooted(path)
+                ? path
+                : Path.Combine(AppContext.BaseDirectory, path));
     }
 
     private static string CreateOutputTemplate(string? fileName)

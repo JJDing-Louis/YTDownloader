@@ -715,7 +715,15 @@ public partial class MainForm : Form
 
     private Color GetStatusBackColor(string status)
     {
-        return _mainService.GetStatusBackColor(status, dGV_DownloadList.DefaultCellStyle.BackColor);
+        var statusName = _mainService.GetDownloadStatusName(status);
+        return statusName switch
+        {
+            "Complete" => Color.FromArgb(200, 240, 200),
+            "Fail" => Color.FromArgb(255, 200, 200),
+            "InProgress" => Color.FromArgb(230, 240, 255),
+            "Pause" => Color.FromArgb(255, 248, 220),
+            _ => dGV_DownloadList.DefaultCellStyle.BackColor
+        };
     }
 
     private void UpdateDownloadProgressInDatabase(long taskId, double percent, string status)
