@@ -1,0 +1,10 @@
+{
+  "solution": {
+    "path": "YTDownloader.sln",
+    "projects": [
+      "YTDownloader.Core/YTDownloader.Core.csproj",
+      "YTDownloader.Avalonia/YTDownloader.Avalonia.csproj",
+      "YTDownloader.AvaloniaTest/YTDownloader.AvaloniaTest.csproj"
+    ]
+  }
+}
