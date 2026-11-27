@@ -668,5 +668,4 @@ fabric.properties
 /installer/Output/
 
 # Local AI assistant instructions
-/AGENTS.md
 /CLAUDE.md
